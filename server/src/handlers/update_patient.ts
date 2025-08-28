@@ -1,16 +1,51 @@
+import { db } from '../db';
+import { patientsTable } from '../db/schema';
 import { type UpdatePatientInput, type Patient } from '../schema';
+import { eq } from 'drizzle-orm';
 
-export async function updatePatient(input: UpdatePatientInput): Promise<Patient> {
-    // This is a placeholder declaration! Real code should be implemented here.
-    // The goal of this handler is updating an existing patient's profile information in the database.
-    return Promise.resolve({
-        id: input.id,
-        user_id: 0, // Placeholder user ID
-        date_of_birth: input.date_of_birth || new Date(),
-        emergency_contact_name: input.emergency_contact_name || null,
-        emergency_contact_phone: input.emergency_contact_phone || null,
-        medical_history: input.medical_history || null,
-        created_at: new Date(),
-        updated_at: new Date()
-    } as Patient);
-}
+export const updatePatient = async (input: UpdatePatientInput): Promise<Patient> => {
+  try {
+    // Build update object with only provided fields
+    const updateData: Partial<{
+      date_of_birth: Date;
+      emergency_contact_name: string | null;
+      emergency_contact_phone: string | null;
+      medical_history: string | null;
+      updated_at: Date;
+    }> = {
+      updated_at: new Date()
+    };
+
+    if (input.date_of_birth !== undefined) {
+      updateData.date_of_birth = input.date_of_birth;
+    }
+
+    if (input.emergency_contact_name !== undefined) {
+      updateData.emergency_contact_name = input.emergency_contact_name;
+    }
+
+    if (input.emergency_contact_phone !== undefined) {
+      updateData.emergency_contact_phone = input.emergency_contact_phone;
+    }
+
+    if (input.medical_history !== undefined) {
+      updateData.medical_history = input.medical_history;
+    }
+
+    // Update the patient record
+    const result = await db.update(patientsTable)
+      .set(updateData)
+      .where(eq(patientsTable.id, input.id))
+      .returning()
+      .execute();
+
+    if (result.length === 0) {
+      throw new Error(`Patient with id ${input.id} not found`);
+    }
+
+    return result[0];
+  } catch (error) {
+    console.error('Patient update failed:', error);
+    throw error;
+  }
+};

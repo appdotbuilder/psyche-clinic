@@ -1,17 +1,45 @@
+import { db } from '../db';
+import { usersTable } from '../db/schema';
 import { type UpdateUserInput, type User } from '../schema';
+import { eq } from 'drizzle-orm';
 
-export async function updateUser(input: UpdateUserInput): Promise<User> {
-    // This is a placeholder declaration! Real code should be implemented here.
-    // The goal of this handler is updating an existing user's information in the database.
-    return Promise.resolve({
-        id: input.id,
-        email: 'placeholder@example.com',
-        password_hash: 'hashed_password_placeholder',
-        first_name: input.first_name || 'Placeholder',
-        last_name: input.last_name || 'Name',
-        phone: input.phone || null,
-        role: 'PATIENT', // Placeholder role
-        created_at: new Date(),
-        updated_at: new Date()
-    } as User);
-}
+export const updateUser = async (input: UpdateUserInput): Promise<User> => {
+  try {
+    // Build the update object with only provided fields
+    const updateData: any = {
+      updated_at: new Date()
+    };
+
+    if (input.email !== undefined) {
+      updateData.email = input.email;
+    }
+
+    if (input.first_name !== undefined) {
+      updateData.first_name = input.first_name;
+    }
+
+    if (input.last_name !== undefined) {
+      updateData.last_name = input.last_name;
+    }
+
+    if (input.phone !== undefined) {
+      updateData.phone = input.phone;
+    }
+
+    // Update the user record
+    const result = await db.update(usersTable)
+      .set(updateData)
+      .where(eq(usersTable.id, input.id))
+      .returning()
+      .execute();
+
+    if (result.length === 0) {
+      throw new Error(`User with id ${input.id} not found`);
+    }
+
+    return result[0];
+  } catch (error) {
+    console.error('User update failed:', error);
+    throw error;
+  }
+};
